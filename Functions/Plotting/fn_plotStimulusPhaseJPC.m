@@ -1,5 +1,5 @@
 function fn_plotStimulusPhaseJPC(ph, dyn, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTSTIMULUSPHASEJPC  Publication-ready 2-panel figure for fn_stimulusPhaseJPC.
+% FN_PLOTSTIMULUSPHASEJPC 
 %   A  Population trajectory in the first jPCA plane, highlighting each stimulus cycle
 %   B  Angle of the population state in the first jPCA plane at each stimulus
 %
