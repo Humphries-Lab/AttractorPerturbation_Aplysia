@@ -1,5 +1,5 @@
 function fn_plotParticipationDrift(part, dyn, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTPARTICIPATIONDRIFT  Two clean, single-question figures for Section 6e.
+% FN_PLOTPARTICIPATIONDRIFT
 %
 %   Figure 1 (06e1_participation_drift.png / .pdf):
 %     A  Per-cycle neuron participation heatmap (sorted by peak cycle)
