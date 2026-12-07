@@ -1,5 +1,5 @@
 function surr = fn_dynamicalSurrogate(spike_conv, fs, t_range_s, cfg, ep_bounds, ep_labels, dyn_real)
-% FN_DYNAMICALSURROGATE  Null control for fn_dynamicalEpochs (Exact resolution, maximum parallel throughput).
+% FN_DYNAMICALSURROGATE  Null control for fn_dynamicalEpochs.
 
 n = cfg.DYN_NSURR;
 nanv = nan(1, n);
@@ -11,7 +11,7 @@ surr.real = struct('rot6', dyn_real.rot6, 'ndim80', dyn_real.ndim80, ...
     'contrast', dyn_real.sim_thresh.within_mean - dyn_real.sim_thresh.between_mean, ...
     'n_changes', numel(dyn_real.change_t));
 
-%% 1. Bin once at EXACT cfg.DYN_BIN_MS resolution (zero compromise to data or statistics)
+%% 1. Bin once at EXACT cfg.DYN_BIN_MS resolution 
 [nN, nFrames] = size(spike_conv);
 bf      = max(round(fs * cfg.DYN_BIN_MS / 1000), 1);
 bin_eff = 1000 * bf / fs;
