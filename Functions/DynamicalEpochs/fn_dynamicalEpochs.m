@@ -1,6 +1,6 @@
 function dyn = fn_dynamicalEpochs(spike_conv, fs, t_range_s, cfg, ep_bounds, ep_labels)
 % FN_DYNAMICALEPOCHS  Data-driven epoch detection by cycle-by-cycle subspace
-% alignment (Colins Rodriguez's jPCA / recurrence / clustering pipeline).
+% alignment (based on Colins Rodriguez's jPCA pipeline).
 %
 %   dyn = FN_DYNAMICALEPOCHS(spike_conv, fs, t_range_s, cfg, ep_bounds, ep_labels)
 %
@@ -92,7 +92,7 @@ end
 fprintf('  Dynamical epochs: %d neurons, %d bins of %.1f ms (%.0f-%.0f s)\n', ...
     nN, nb, bin_eff, t0, t0 + nb*bin_eff/1000);
 
-% jPCA calls keyboard (drops into the debugger) when its input-size checks fail, e.g. when
+% jPCA drops into the debugger when its input-size checks fail, e.g. when
 % no low-dimensional rotational structure exists and it keeps adding PCs. Turn that into an
 % error, only while this function runs.
 c3 = fn_installKeyboardGuard(); %#ok<NASGU>
