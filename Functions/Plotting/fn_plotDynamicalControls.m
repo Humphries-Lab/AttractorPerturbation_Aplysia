@@ -1,5 +1,5 @@
 function fn_plotDynamicalControls(dyn, surr, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTDYNAMICALCONTROLS  Two clean control figures using plain, established terminology.
+% FN_PLOTDYNAMICALCONTROLS 
 %
 %   Figure 1 (06c1_stimulus_alignment.png / .pdf):
 %     A  Single-cut test (no clustering): alignment within early/late halves minus between halves.
