@@ -1,5 +1,5 @@
 function fn_plotDynamicalThreshold(dyn, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTDYNAMICALTHRESHOLD  Two single-question figures, one per slide.
+% FN_PLOTDYNAMICALTHRESHOLD 
 %   Figure 1 (06b1_cluster_separation.png)
 %     Are cycles in the same cluster more alike than cycles in different clusters?
 %     Distribution of pairwise cycle alignment, same- vs different-cluster pairs, with the
