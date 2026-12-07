@@ -1,79 +1,118 @@
 function fn_plotDynamicalCycleMetrics(cyc, dyn, recording_ID, figuresDir) %#ok<INUSL>
-% FN_PLOTDYNAMICALCYCLEMETRICS  Per-cycle dimensionality, attractor movement, stimulus phase.
-%
-% Suggested caption:
-%   "Cycles are recurrence-defined rotations of the jPCA plane; each point is one cycle,
-%   plotted at its midpoint. Dashed lines mark the stimuli (P9, C2). (A) Participation ratio
-%   (PR/N) of the population covariance within each cycle. (B) Subspace alignment index
-%   (Elsayed et al. 2016; fraction of one cycle's variance captured by another cycle's
-%   subspace, symmetrised) between each cycle and the previous cycle (blue) or the first
-%   Evoked cycle (grey; triangle). (C) Fraction of the cycle elapsed when each stimulus was
-%   applied (0 = cycle start, 1 = cycle end). Cycles are cut where the trajectory recurs, so
-%   phase 0 is not a fixed point on the attractor."
+% FN_PLOTDYNAMICALCYCLEMETRICS  Per-cycle dimensionality, subspace alignment, and stimulus phase.
+%   A  Participation ratio (PR / N) per cycle
+%   B  Subspace alignment with the previous cycle and with the first Evoked cycle
+%   C  Fraction of the cycle elapsed at each stimulus
 
 if ~isfield(cyc, 'ok') || ~cyc.ok, return; end
-colA = [0.8 0.1 0.1]; colB = [0.1 0.3 0.7]; colG = [0.5 0.5 0.5];
-t = cyc.cycle_mid; nS = numel(cyc.stim);
-xl = [cyc.cycle_t(1,1) cyc.cycle_t(end,2)];
+if nargin < 4, figuresDir = ''; end
 
-fig = figure('Name', 'Cycle metrics', 'Position', [100 100 800 850], 'Visible', 'on', 'Color', 'w');
+colRed  = [0.84 0.37 0.00];
+colBlue = [0.00 0.45 0.70];
+colGrey = [0.50 0.50 0.50];
+
+t  = cyc.cycle_mid;
+nS = numel(cyc.stim);
+xl = [cyc.cycle_t(1, 1), cyc.cycle_t(end, 2)];
+
+fig = figure('Name', '06d Cycle metrics', 'Position', [100 60 820 820], ...
+    'Visible', 'on', 'Color', 'w');
 tl = tiledlayout(fig, 5, 1, 'TileSpacing', 'compact', 'Padding', 'loose');
 
-% A - PR per cycle
+%% Panel A: PR / N per cycle
 axA = nexttile(tl, [2 1]); hold(axA, 'on');
-plot(axA, t, cyc.PR_norm, '-o', 'Color', colA, 'MarkerFaceColor', colA, 'MarkerSize', 4, 'LineWidth', 1.25);
-ylabel(axA, 'PR / N'); xlim(axA, xl); set(axA, 'XTickLabel', []);
-title(axA, 'Dimensionality of each cycle', 'FontWeight', 'normal', 'FontSize', 10, 'HorizontalAlignment', 'left', 'Units', 'normalized', 'Position', [0 1.02 0]);
-fn_stimLines(axA, cyc.stim);
+plot(axA, t, cyc.PR_norm, '-o', 'Color', colRed, 'MarkerFaceColor', colRed, ...
+    'MarkerEdgeColor', 'w', 'MarkerSize', 5.5, 'LineWidth', 1.6);
+ylabel(axA, 'PR / N');
+xlim(axA, xl);
+ylA = ylim(axA);
+ylim(axA, [max(0, ylA(1) - 0.05 * diff(ylA)), ylA(2) + 0.08 * diff(ylA)]);
+set(axA, 'XTickLabel', []);
+drawStimLines(axA, cyc.stim, colRed, true);
 
-% B - alignment per cycle
+%% Panel B: Subspace alignment per cycle
 axB = nexttile(tl, [2 1]); hold(axB, 'on');
-hR = plot(axB, t, cyc.align_ref,  '-s', 'Color', colG, 'MarkerFaceColor', colG, 'MarkerSize', 4, 'LineWidth', 1.25);
-hP = plot(axB, t, cyc.align_prev, '-o', 'Color', colB, 'MarkerFaceColor', colB, 'MarkerSize', 4, 'LineWidth', 1.25);
-hT = plot(axB, t(cyc.ref_cycle), 0.03, '^', 'MarkerSize', 7, 'MarkerFaceColor', 'w', 'MarkerEdgeColor', colG, 'LineWidth', 1.25);
-ylabel(axB, 'Subspace alignment'); ylim(axB, [0 1]); xlim(axB, xl);
+hR = plot(axB, t, cyc.align_ref,  '-s', 'Color', colGrey, 'MarkerFaceColor', colGrey, ...
+    'MarkerEdgeColor', 'w', 'MarkerSize', 5.5, 'LineWidth', 1.5);
+hP = plot(axB, t, cyc.align_prev, '-o', 'Color', colBlue, 'MarkerFaceColor', colBlue, ...
+    'MarkerEdgeColor', 'w', 'MarkerSize', 5.5, 'LineWidth', 1.6);
+hT = plot(axB, t(cyc.ref_cycle), 0.03, '^', 'MarkerSize', 7.5, ...
+    'MarkerFaceColor', 'w', 'MarkerEdgeColor', colGrey, 'LineWidth', 1.4);
+for k = 1:nS
+    plot(axB, [cyc.stim(k).t, cyc.stim(k).t], [0, 1.02], '--', 'Color', colRed, ...
+        'LineWidth', 1.2, 'HandleVisibility', 'off');
+end
+ylabel(axB, 'Subspace alignment');
 xlabel(axB, 'Time (s)');
-title(axB, 'Alignment of each cycle with other cycles', 'FontWeight', 'normal', 'FontSize', 10, 'HorizontalAlignment', 'left', 'Units', 'normalized', 'Position', [0 1.02 0]);
-fn_stimLines(axB, cyc.stim);
-lg = legend(axB, [hP hR hT], {'With previous cycle', 'With reference cycle', 'Reference cycle (first Evoked)'}, ...
-    'Location', 'northeast', 'Box', 'off', 'Interpreter', 'none');
-lg.FontSize = 9;
+xlim(axB, xl);
+ylim(axB, [0 1.24]);
+yticks(axB, 0:0.2:1.0);
+lg = legend(axB, [hP hR hT], ...
+    {'With previous cycle', 'With first Evoked cycle', 'First Evoked cycle'}, ...
+    'Location', 'north', 'NumColumns', 3, 'Box', 'off', 'FontSize', 8.8);
+lg.ItemTokenSize = [16, 12];
 
-% C - phase of each stimulus in its cycle
+%% Panel C: Stimulus phase within its cycle
 axC = nexttile(tl); hold(axC, 'on');
 for k = 1:nS
     s = cyc.stim(k);
-    plot(axC, [0 1], [k k], '-', 'Color', [0.8 0.8 0.8], 'LineWidth', 6);
+    plot(axC, [0 1], [k k], '-', 'Color', [0.82 0.82 0.82], 'LineWidth', 6);
     if ~isnan(s.phase_frac)
-        plot(axC, s.phase_frac, k, 'v', 'MarkerSize', 9, 'MarkerFaceColor', colA, 'MarkerEdgeColor', 'k');
-        text(axC, s.phase_frac, k - 0.38, sprintf('cycle %d', s.cycle), 'HorizontalAlignment', 'center', ...
-            'FontSize', 9, 'Interpreter', 'none');
+        plot(axC, s.phase_frac, k, 'v', 'MarkerSize', 9, ...
+            'MarkerFaceColor', colRed, 'MarkerEdgeColor', 'k', 'LineWidth', 0.9);
+        text(axC, s.phase_frac, k - 0.36, sprintf('Cycle %d', s.cycle), ...
+            'HorizontalAlignment', 'center', 'FontName', 'Arial', 'FontSize', 9);
     end
 end
 set(axC, 'YTick', 1:nS, 'YTickLabel', {cyc.stim.name}, 'YDir', 'reverse', 'XTick', 0:0.25:1);
-xlim(axC, [0 1]); ylim(axC, [0.2 nS+0.5]);
+xlim(axC, [0 1]);
+ylim(axC, [0.2, nS + 0.55]);
 xlabel(axC, 'Phase within cycle (fraction elapsed)');
-title(axC, 'Stimulus phase', 'FontWeight', 'normal', 'FontSize', 10, 'HorizontalAlignment', 'left', 'Units', 'normalized', 'Position', [0 1.02 0]);
 
-fn_formatAxes(fig, 'Arial', 10);
+%% Global styling, panel letters & export
+set(findall(fig, '-property', 'FontName'), 'FontName', 'Arial');
+set([axA axB axC], 'Box', 'off', 'TickDir', 'out', 'LineWidth', 1.1, 'FontSize', 10);
 
-% Panel letters placed in figure coordinates so they are never clipped or overlap labels
-drawnow;
-letters = {'A','B','C'}; axs = [axA axB axC];
-for i = 1:3
-    p = axs(i).OuterPosition;
-    annotation(fig, 'textbox', [0.005, p(2)+p(4)-0.045, 0.05, 0.04], 'String', letters{i}, ...
-        'EdgeColor', 'none', 'FontName', 'Arial', 'FontSize', 13, 'FontWeight', 'bold', ...
-        'VerticalAlignment', 'top');
+addPanelLetters([axA axB axC], {'A', 'B', 'C'}, -0.10, 1.03);
+exportDual(fig, figuresDir, '06d_dynamical_cycle_metrics');
 end
 
-exportgraphics(fig, fullfile(figuresDir, '06d_dynamical_cycle_metrics.png'), 'Resolution', 500);
-% close(fig); % kept open
-end
-
-function fn_stimLines(ax, stim)
+function drawStimLines(ax, stim, colRed, showLabels)
+yl = ylim(ax);
 for k = 1:numel(stim)
-    xline(ax, stim(k).t, 'k--', stim(k).name, 'LineWidth', 1, 'LabelOrientation', 'horizontal', ...
-        'LabelVerticalAlignment', 'top', 'LabelHorizontalAlignment', 'left', 'FontSize', 9, 'Interpreter', 'none');
+    plot(ax, [stim(k).t, stim(k).t], yl, '--', 'Color', colRed, ...
+        'LineWidth', 1.2, 'HandleVisibility', 'off');
+    if showLabels
+        text(ax, stim(k).t, yl(2) + 0.02 * diff(yl), stim(k).name, ...
+            'Color', colRed, 'FontName', 'Arial', 'FontWeight', 'bold', ...
+            'FontSize', 9.5, 'HorizontalAlignment', 'center', ...
+            'VerticalAlignment', 'bottom', 'Clipping', 'off');
+    end
 end
+end
+
+function addPanelLetters(axList, letters, xOff, yOff)
+for k = 1:numel(axList)
+    text(axList(k), xOff, yOff, letters{k}, 'Units', 'normalized', ...
+        'FontName', 'Arial', 'FontSize', 14, 'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
+        'Clipping', 'off');
+end
+end
+
+function exportDual(fig, figuresDir, baseName)
+if ~isempty(figuresDir)
+    if ~exist(figuresDir, 'dir'), mkdir(figuresDir); end
+    out_png = fullfile(figuresDir, [baseName '.png']);
+    out_pdf = fullfile(figuresDir, [baseName '.pdf']);
+    if isfile(out_png), delete(out_png); end
+    if isfile(out_pdf), delete(out_pdf); end
+    exportgraphics(fig, out_png, 'Resolution', 500);
+    try
+        exportgraphics(fig, out_pdf, 'ContentType', 'vector');
+    catch
+    end
+    fprintf('  Saved: %s (+ .pdf)\n', out_png);
+end
+drawnow;
 end
