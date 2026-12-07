@@ -335,56 +335,6 @@ if dyn.ok
 end
 
 %% =========================================================================
-%  SECTION 7 - PER-CYCLE LINEAR DYNAMICAL SYSTEMS
-%  =========================================================================
-%  One affine linear system per cycle found in Section 6 (rotation period, growth rate, one-step
-%  R^2), cross-prediction between cycles, and a drift check on that cross-prediction
-%  (Evoked->Recovery versus what time separation alone predicts). Uses only dyn from Section 6;
-%  nothing in Section 6 is modified.
-lds = struct('ok', false); ldsDrift = struct('ok', false);
-if dyn.ok
-    switch cfg.DYN_WINDOW
-        case 'full',        dyn_range_x = [0, t_end];
-        case 'post_evoked', dyn_range_x = [t_evoked_start, t_end];
-    end
-    try
-        fprintf('\nSection 7: Per-cycle linear dynamical systems...\n');
-        lds      = fn_cycleLDS(spike_conv, cfg.fs, dyn, dyn_range_x, [t_P9 t_C2], {'P9','C2'}, ...
-            cfg.FIGURES_DIR, cfg.recording_ID);
-        ldsDrift = fn_ldsDriftCheck(lds, dyn);
-    catch ME4
-        warning('Run_Attractor_Analysis:CycleLDSFailed', 'Section 7 skipped: %s', ME4.message);
-        lds = struct('ok', false); ldsDrift = struct('ok', false);
-    end
-end
-
-%% =========================================================================
-%  SECTION 8 - MANIFOLD CROSS-PREDICTION (Evoked library, drift-calibrated)
-%  =========================================================================
-%  Does Recovery lie on the manifold occupied by Evoked, beyond what slow drift predicts?
-%  A nearest-neighbour (simplex) library of Evoked states scores every cycle on (i) distance to
-%  the library and (ii) one-step-ahead prediction error. Late, unperturbed Evoked cycles
-%  calibrate the expected change with time; Recovery is compared with that expectation.
-%  Run on 6 PCs and, as a sensitivity check, on the first 3. Bins the activity itself and uses
-%  only dyn.cycle_t from Section 6; nothing in Section 6 is modified.
-mc = struct('ok', false); mc_d3 = struct('ok', false);
-if dyn.ok
-    try
-        fprintf('\nSection 7: Manifold cross-prediction (Evoked library, drift-calibrated)...\n');
-        prot  = struct('tP9', t_P9, 'tC2', t_C2, 'tEvoked0', t_evoked_start, 'tRecovery0', t_recovery_start);
-        mc    = fn_manifoldCrossPrediction(spike_conv, cfg.fs, dyn, dyn_range_x, prot, cfg.FIGURES_DIR, cfg.recording_ID);
-        fprintf('  Sensitivity check (3 PCs):\n');
-        mc_d3 = fn_manifoldCrossPrediction(spike_conv, cfg.fs, dyn, dyn_range_x, prot, '', cfg.recording_ID, ...
-            'Dims', 3, 'Scores', mc.Z, 'Time', mc.t);
-    catch ME_mc
-        warning('Run_Attractor_Analysis:ManifoldXPredFailed', 'Section 7 skipped: %s', ME_mc.message);
-        mc = struct('ok', false); mc_d3 = struct('ok', false);
-    end
-else
-    fprintf('\nSection 7: skipped (needs dyn from Section 6).\n');
-end
-
-%% =========================================================================
 %  SAVE
 %  =========================================================================
 save_path   = fullfile(cfg.RESULTS_DIR, sprintf('%s_results.mat', cfg.recording_ID));
@@ -410,7 +360,7 @@ save(save_path, ...
     'onset_win_t','onset_win_v','onset_win_v_fixed', ...
     'return_win_t','return_win_v','return_win_v_fixed', ...
     'dyn','cyc','ph','dyn_sweep','dyn_surr', ...
-    'lds','ldsDrift','part','mc','mc_d3', ...
+    'part', ...
     '-v7.3');
  
 fprintf('\nSaved: %s\nDone.\n', save_path);
