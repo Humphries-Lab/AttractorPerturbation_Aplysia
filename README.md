@@ -1,6 +1,6 @@
 # Aplysia Attractor Perturbation Analysis Toolbox
 
-MATLAB toolbox for analysing population-level attractor dynamics after a
+MATLAB toolbox for analysing population-level low-D neural attractor dynamics after a
 motor perturbation in *Aplysia* recordings. Couple of sister pipelines have been added which traces the motor activity without the perturbation and motor activity across P9 repeated stimuli for sensitization.
 
 A single user-edited settings script, a folder of small reusable
@@ -62,8 +62,8 @@ script that only calls those functions in sequence.
   - `Dimensionality/` - PCA, windowed PCA, participation ratio (fixed & sliding)
   - `SubspaceAlignment/` - the alignment metric, K selection, epoch/K-sweep/sliding alignment
   - `Recurrence/` - recurrence density, cross-recurrence density, epsilon calibration, attractor epoch detection
-  - `DynamicalEpochs/` *(or top-level in `Functions/`)* - jPCA cycle detection, cycle-by-cycle subspace alignment and clustering (`fn_dynamicalEpochs`), recurrence-threshold sweep (`fn_dynamicalSweep`), circular-shift surrogates (`fn_dynamicalSurrogate`), per-cycle readouts (`fn_dynamicalCycleMetrics`), stimulus angle in the first jPCA plane (`fn_stimulusPhaseJPC`), and single-neuron participation drift & latent coupling (`fn_cycleParticipationDrift`)
-  - `Plotting/` - one function per figure; each takes only the data it needs to draw and a save path (including the cycle-based dynamics, controls, stimulus phase, and participation drift figures, exported as 500 DPI PNG and vector PDF)
+  - `DynamicalEpochs/` - jPCA cycle detection, cycle-by-cycle subspace alignment and clustering (`fn_dynamicalEpochs`), recurrence-threshold sweep (`fn_dynamicalSweep`), circular-shift surrogates (`fn_dynamicalSurrogate`), per-cycle readouts (`fn_dynamicalCycleMetrics`), stimulus angle in the first jPCA plane (`fn_stimulusPhaseJPC`), and single-neuron participation drift & latent coupling (`fn_cycleParticipationDrift`)
+  - `Plotting/` - one function per figure; each takes only the data it needs to draw and a save path 
   - `Utils/` - small generic helpers (pass/fail check, ternary, run-length detection, synthetic subspace construction)
 - **`Validation/`** - synthetic validation ("unit test") scripts for the two
   key metrics, checked against known theoretical values. These are
