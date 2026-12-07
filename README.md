@@ -12,21 +12,24 @@ script that only calls those functions in sequence.
 
 1. **`Config_UserSettings.m`** - the *only* place parameters should be
    edited (file paths, sampling rate, epoch timing, window sizes,
-   thresholds). Every other script/function reads its parameters from the
-   `cfg` struct this script defines; nothing is hard-coded elsewhere.
+   thresholds, and jPCA cycle/surrogate settings). Every other
+   script/function reads its parameters from the `cfg` struct this script
+   defines; nothing is hard-coded elsewhere.
 2. **`Run_Attractor_Analysis.m`** - the main pipeline. Loads `cfg`, then
    calls the analysis and plotting functions in sequence (load/clean/smooth
    -> PCA -> windowed PCA & participation ratio -> subspace alignment ->
-   recurrence-density analysis -> RR-based attractor epoch detection),
-   saving all figures to `cfg.FIGURES_DIR` and a results `.mat` file to
-   `cfg.RESULTS_DIR`.
+   recurrence-density analysis -> RR-based attractor epoch detection ->
+   jPCA cycle-based dynamical epoch detection, drift & surrogate controls,
+   per-cycle metrics & stimulus phase, and single-neuron participation
+   drift), saving all figures to `cfg.FIGURES_DIR` and a results `.mat`
+   file to `cfg.RESULTS_DIR`.
 3. **`Run_Evoked_Analysis.m`** - companion pipeline for any single-stimulus
    recording without perturbation (Baseline + Evoked only, no Recovery epoch).
    Uses `cfg.t_P9_evoked`/`cfg.t_end_evoked` instead of `fn_getEpochTiming`,
    and altered `_evoked`-suffixed plotting wrappers (bottom of the script) calling
    upon the original `Functions/` to bypass `Recovery`/`C2`.
    Saves `<recording_ID>_results.mat` in the same format `Run_Cohort_Analysis.m`
-   expects, but without any `_Recovery`/`_rr` columns. 
+   expects, but without any `_Recovery`/`_rr` columns.
 4. **`Run_Sensitization_Analysis.m`** - companion pipeline for a repeated-stimulus
    (sensitization) recording: five 5-minute files concatenated into one
    25-minute recording, each with one P9 at 90 s (file-relative), giving
@@ -59,7 +62,8 @@ script that only calls those functions in sequence.
   - `Dimensionality/` - PCA, windowed PCA, participation ratio (fixed & sliding)
   - `SubspaceAlignment/` - the alignment metric, K selection, epoch/K-sweep/sliding alignment
   - `Recurrence/` - recurrence density, cross-recurrence density, epsilon calibration, attractor epoch detection
-  - `Plotting/` - one function per figure; each takes only the data it needs to draw and a save path
+  - `DynamicalEpochs/` *(or top-level in `Functions/`)* - jPCA cycle detection, cycle-by-cycle subspace alignment and clustering (`fn_dynamicalEpochs`), recurrence-threshold sweep (`fn_dynamicalSweep`), circular-shift surrogates (`fn_dynamicalSurrogate`), per-cycle readouts (`fn_dynamicalCycleMetrics`), stimulus angle in the first jPCA plane (`fn_stimulusPhaseJPC`), and single-neuron participation drift & latent coupling (`fn_cycleParticipationDrift`)
+  - `Plotting/` - one function per figure; each takes only the data it needs to draw and a save path (including the cycle-based dynamics, controls, stimulus phase, and participation drift figures, exported as 500 DPI PNG and vector PDF)
   - `Utils/` - small generic helpers (pass/fail check, ternary, run-length detection, synthetic subspace construction)
 - **`Validation/`** - synthetic validation ("unit test") scripts for the two
   key metrics, checked against known theoretical values. These are
@@ -79,7 +83,10 @@ script that only calls those functions in sequence.
    variable `peaks` (nNeurons x nFrames, logical or numeric event matrix).
 2. Open `Config_UserSettings.m` and set `DATA_FILE`, `RESULTS_DIR`,
    `FIGURES_DIR`, `recording_ID`, `protocol` (`'12min'` or `'20min'`), and
-   `fs` to match your recording. Adjust epoch timing, window sizes, and
+   `fs` to match your recording. If running the jPCA dynamical-epoch stage,
+   also set `DYN_CODE_DIR` to a local clone of
+   [`AndreaColinsR/Dynamical_epochs`](https://github.com/AndreaColinsR/Dynamical_epochs)
+   (`git clone --recurse-submodules`). Adjust epoch timing, window sizes, and
    thresholds if needed (all fields are documented in that script).
 3. Run `Run_Attractor_Analysis.m` (or `Run_Evoked_Analysis.m` for a single P9, or
    `Run_Sensitization_Analysis.m` for repeated P9 stimuli).
@@ -92,12 +99,12 @@ script that only calls those functions in sequence.
 ## Cohort-level analysis (across recordings)
 
 ### Standard & Evoked Cohorts
-Once you have run `Run_Attractor_Analysis.m` or `Run_Evoked_Analysis.m` for every animal, run **`Run_Cohort_Analysis.m`** to pool the results. Edit `recording_IDs` near the top first to list exactly which recordings belong to be analysed in a cohort. This is deliberate rather than auto-pooling everything in that folder, thus it keeps a record of exactly what went into each cohort table. 
+Once you have run `Run_Attractor_Analysis.m` or `Run_Evoked_Analysis.m` for every animal, run **`Run_Cohort_Analysis.m`** to pool the results. Edit `recording_IDs` near the top first to list exactly which recordings belong to be analysed in a cohort. This is deliberate rather than auto-pooling everything in that folder, thus it keeps a record of exactly what went into each cohort table.
 
-It calls `fn_cohortAnalysis(RESULTS_DIR, recording_IDs)` and pulls a fixed set of scalar metrics into one row-per-recording table, saving it as `CohortAnalysis_Summary.mat` and an Excel sheet which can be used further for statistics. 
+It calls `fn_cohortAnalysis(RESULTS_DIR, recording_IDs)` and pulls a fixed set of scalar metrics into one row-per-recording table, saving it as `CohortAnalysis_Summary.mat` and an Excel sheet which can be used further for statistics.
 
 ### Sensitization Cohorts
-To analyse repeated-measures sensitization data, run **`Run_Cohort_Analysis_Sensitization.m`**. It automatically pools all `*_results_sensitization.mat` files in your chosen directory and extracts parameters across all 5 stimuli. 
+To analyse repeated-measures sensitization data, run **`Run_Cohort_Analysis_Sensitization.m`**. It automatically pools all `*_results_sensitization.mat` files in your chosen directory and extracts parameters across all 5 stimuli.
 
 It generates a wide-format Excel table (`Cohort_Summary_Sensitization.xlsx`) specifically structured for repeated-measures ANOVA, where each row is one animal and each column is a metric/stimulus permutation (e.g., `PR_evoked_S1`, `PR_evoked_S2`).
 
@@ -124,9 +131,23 @@ In sensitization experiments, it is necessary to separate the *strength* of the 
 | `align_ER_corrected` | `align_ER` rescaled against `chance_lvl`: `(align_ER - chance_lvl) / (1 - chance_lvl)`. **Use this one, not `align_ER`, when comparing across animals**. |
 | `PR_norm_...` | Normalized participation ratio in the specified epoch. Higher = higher-dimensional activity; lower = collapsed onto dominant directions. |
 | `RQA_ev_RR` / `_re_RR` | Self-recurrence density within the specified epoch using an epsilon calibrated on that epoch's own trajectory. |
-| `cross_recur_density`| How often Evoked-epoch states recur *within the Recovery epoch*, using one shared epsilon (calibrated on Evoked). |
+| `cross_recur_density` | How often Evoked-epoch states recur *within the Recovery epoch*, using one shared epsilon (calibrated on Evoked). |
 | `t_attractor_onset` | Time (s) the population first detectably locked onto a recurring state after the stimulus. |
 | `onset_detected` | `true` if lock-on was genuinely detected; `false` means detection failed and timing columns are fallbacks. |
+
+**Cycle-by-Cycle & Participation Drift Variables**
+*(Saved as structs `dyn`, `dyn_surr`, `cyc`, `ph`, and `part` inside `<recording_ID>_results.mat`)*
+
+| Variable | Meaning |
+|---|---|
+| `dyn.similarity`, `dyn.grps` | Cycle-by-cycle subspace alignment matrix and cluster assignment per jPCA cycle (dynamical epochs), compared against protocol epochs in `dyn.EvR` and `dyn.BvR`. |
+| `dyn.drift` | Linear within-epoch drift fit (`slope_per_min`, `obs_ER`, `pred_ER`, `frac_extrapolated`) testing whether Evoked–Recovery alignment sits below slow time-drift expectation. |
+| `dyn.boundary`, `dyn.landmark_test` | Early-vs-late split alignment profile across cut times (no clustering) and 10,000-permutation cluster-switch timing test against the four protocol times. |
+| `dyn_surr` | Circular-shift surrogate controls ($N = 99$) and empirical $p$-values for first jPCA plane variance (`rot6`), within- minus between-cluster alignment (`contrast`), and PCs for 80% variance (`ndim80`). |
+| `cyc`, `ph` | Per-cycle `PR_norm`, step-to-step and reference alignment (`align_prev`, `align_ref`), time-fraction stimulus phase (`cyc.stim.phase_frac`), and stimulus angle in the first 6-PC jPCA plane (`ph.stim.phase_abs_deg`). |
+| `part.P_norm`, `part.net_recruit` | Per-cycle neuron participation (normalised to peak cycle) and step-to-step recruitment vs. dropout index ($\ge 20\%$ of peak cycle). |
+| `part.rho_lag`, `part.r_couple` | Within-epoch participation drift ($\rho$) and coupling between participation turnover ($1 - \cos$) and latent subspace movement ($1 - S_{ij}$), each tested with 5,000-permutation Mantel tests (`part.p_lag`, `part.p_couple`). |
+| `part.potent_frac` | Fraction of step-to-step participation change ($\|\Delta \mathbf{p}_c\|^2$) lying inside the Evoked $K$-D subspace, compared against isotropic chance (`part.chance_potent = K/N`). |
 
 ## Things to be aware of
 
@@ -149,6 +170,16 @@ In sensitization experiments, it is necessary to separate the *strength* of the 
   is one fixed percentile of pairwise distances pooled across all P9-to-P9
   intervals, identical for every stimulus. Sliding-window metrics and the epsilon
   pooling intervals span file joins, so changes at file boundaries can be artifacts.
+- Cycle-based dynamical epoch detection (`fn_dynamicalEpochs`) requires the
+  Statistics and Machine Learning Toolbox (`pca`, `pdist`) and appends
+  `cfg.DYN_CODE_DIR` to the end of the MATLAB path so it never shadows toolbox
+  functions. Circular-shift surrogates (`fn_dynamicalSurrogate`) use a parallel
+  `'Processes'` pool when the Parallel Computing Toolbox is available (set
+  `cfg.DYN_PAR_WORKERS = 0` to run serially) and cache results in
+  `Results/<recording_ID>_surrogates.mat`.
+- Because cycle pairs share cycles, `fn_cycleParticipationDrift` evaluates
+  within-epoch drift and turnover-to-latent coupling using 5,000-permutation
+  Mantel tests (shuffling cycle indices rather than cycle pairs).
 
 ## Problems?
 
