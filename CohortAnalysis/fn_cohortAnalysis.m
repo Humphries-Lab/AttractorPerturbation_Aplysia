@@ -18,8 +18,7 @@ function cohort = fn_cohortAnalysis(RESULTS_DIR, recording_IDs, varargin)
 %    2. Extracts a fixed set of scalar summary metrics per recording
 %       into one tidy row-per-animal table
 %    3. Returns that table (plus the untouched raw per-recording
-%       structs) 
-%
+%       structs)
 %
 %  INPUTS
 %  ------
@@ -92,7 +91,7 @@ for i = 1:numel(recording_IDs)
 
     row = table();
     row.recording_ID = string(thisID);
-    row.protocol      = string(fn_getFieldOrNaN(S, 'protocol'));
+    row.protocol     = string(fn_getFieldOrNaN(S, 'protocol'));
 
     for m = 1:numel(metrics)
         row.(metrics{m}) = fn_getFieldOrNaN(S, metrics{m});
@@ -107,11 +106,7 @@ if isempty(rows)
 else
     cohort.summaryTable = vertcat(rows{:});
 end
-% Stored as a cell array, not a struct array: different '<ID>_results.mat'
-% files can carry slightly different sets of saved fields (e.g. if they
-% were produced by different versions of Run_Attractor_Analysis.m), and
-% struct-array concatenation requires an identical field set across all
-% elements. A cell array has no such requirement. Index as cohort.raw{i}.
+
 cohort.raw     = rawList;
 cohort.missing = missing;
 
@@ -135,10 +130,6 @@ end
 function metrics = fn_defaultCohortMetrics()
 %FN_DEFAULTCOHORTMETRICS  Default scalar summary fields pulled from each
 %  '<recording_ID>_results.mat' into the cohort-level summary table.
-%  Edit this list (or pass 'Metrics' to fn_cohortAnalysis) to add or
-%  drop fields -- anything saved by Run_Attractor_Analysis's SAVE block
-%  can be requested here, as long as it is scalar (per-window timeseries
-%  like pr_t/pr_v stay in cohort.raw instead).
 
 metrics = { ...
     ... % -- subspace alignment: fixed epochs, then attractor(RR)-defined --
@@ -152,19 +143,37 @@ metrics = { ...
     'epsilon_rr', 'epsilon_re', ...
     ... % -- attractor onset/return timing & detection --
     't_attractor_onset', 't_attractor_return', ...
-    'onset_detected', 'return_detected' ...
+    'onset_detected', 'return_detected', ...
+    ... % -- Section 6: dynamical epochs, causal C2 switch & drift --
+    'dyn_nCycles', 'dyn_nClusters', ...
+    'dyn_align_withinE', 'dyn_align_withinR', 'dyn_align_ER', ...
+    'dyn_c2_switched_imm', 'dyn_c2_switch_lag_s', ...
+    'dyn_drift_slope_per_min', 'dyn_drift_obs_ER', 'dyn_drift_pred_ER', ...
+    'dyn_boundary_best_t', 'dyn_boundary_best_contrast', ...
+    'dyn_landmark_lag_s', 'dyn_landmark_p', ...
+    ... % -- Section 6: circular-shift surrogate controls --
+    'surr_rot6_real', 'surr_rot6_p', ...
+    'surr_contrast_real', 'surr_contrast_p', ...
+    'surr_ndim80_real', 'surr_ndim80_p', ...
+    ... % -- Section 6b/6c: stimulus phase (time-fraction & jPCA angle) --
+    'stim_P9_phase_frac', 'stim_C2_phase_frac', ...
+    'stim_P9_jpc_deg', 'stim_C2_jpc_deg', ...
+    ... % -- Section 6e: single-neuron participation drift & subspace coupling --
+    'part_rho_lag', 'part_p_lag', ...
+    'part_drift_obs_ER', 'part_drift_pred_ER', ...
+    'part_net_recruit', ...
+    'part_r_couple', 'part_p_couple', ...
+    'part_potent_preC2', 'part_potent_postC2', 'part_chance_potent' ...
 };
 end
 
 % =============================================================================
 function val = fn_getFieldOrNaN(S, fieldName)
-%FN_GETFIELDORNAN  Small helper: look up fieldName in struct S, handling
-%  the non-scalar cases used in the saved results (RQA_ev.RR / RQA_re.RR,
-%  PR_norm(1:3), PR_norm_rr(1:3), align_mat_rr(2,3)) as flattened named
-%  fields, and returning NaN if the field is absent so a missing metric
-%  never breaks the pool.
+%FN_GETFIELDORNAN  Look up fieldName in struct S, flattening nested structs
+%  and indexed vectors into scalar columns and returning NaN when absent.
 
 switch fieldName
+    % -- Existing fixed / RR-defined fields --
     case 'RQA_ev_RR'
         val = fn_safeGet(S, {'RQA_ev','RR'});
     case 'RQA_re_RR'
@@ -182,9 +191,84 @@ switch fieldName
     case 'PR_norm_rr_AttractorRecovery'
         val = fn_safeIndex(S, 'PR_norm_rr', 3);
     case 'align_ER_rr'
-        % align_mat_rr is nW x nW; (2,3) = Attractor-evoked -> Attractor-
-        % recovery, matching how align_ER reads align_mat(2,3).
         val = fn_safeMatrixIndex(S, 'align_mat_rr', 2, 3);
+
+    % -- Section 6: dynamical epochs, causal C2 switch & drift --
+    case 'dyn_nCycles'
+        val = fn_safeNumel(S, {'dyn','segment_s'});
+    case 'dyn_nClusters'
+        val = fn_safeGet(S, {'dyn','nGroups'});
+    case 'dyn_align_withinE'
+        val = fn_safeEpochSim(S, 'Evoked', 'Evoked');
+    case 'dyn_align_withinR'
+        val = fn_safeEpochSim(S, 'Recovery', 'Recovery');
+    case 'dyn_align_ER'
+        val = fn_safeEpochSim(S, 'Evoked', 'Recovery');
+    case 'dyn_c2_switched_imm'
+        val = fn_safeGet(S, {'dyn','c2_switch','switched_immediately'});
+    case 'dyn_c2_switch_lag_s'
+        val = fn_safeGet(S, {'dyn','c2_switch','lag_s'});
+    case 'dyn_drift_slope_per_min'
+        val = fn_safeGet(S, {'dyn','drift','slope_per_min'});
+    case 'dyn_drift_obs_ER'
+        val = fn_safeGet(S, {'dyn','drift','obs_ER'});
+    case 'dyn_drift_pred_ER'
+        val = fn_safeGet(S, {'dyn','drift','pred_ER'});
+    case 'dyn_boundary_best_t'
+        val = fn_safeGet(S, {'dyn','boundary','best_t'});
+    case 'dyn_boundary_best_contrast'
+        val = fn_safeGet(S, {'dyn','boundary','best_contrast'});
+    case 'dyn_landmark_lag_s'
+        val = fn_safeGet(S, {'dyn','landmark_test','observed'});
+    case 'dyn_landmark_p'
+        val = fn_safeGet(S, {'dyn','landmark_test','p'});
+
+    % -- Section 6: circular-shift surrogate controls --
+    case 'surr_rot6_real'
+        val = fn_safeGet(S, {'dyn_surr','real','rot6'});
+    case 'surr_rot6_p'
+        val = fn_safeGet(S, {'dyn_surr','p','rot6'});
+    case 'surr_contrast_real'
+        val = fn_safeGet(S, {'dyn_surr','real','contrast'});
+    case 'surr_contrast_p'
+        val = fn_safeGet(S, {'dyn_surr','p','contrast'});
+    case 'surr_ndim80_real'
+        val = fn_safeGet(S, {'dyn_surr','real','ndim80'});
+    case 'surr_ndim80_p'
+        val = fn_safeGet(S, {'dyn_surr','p','ndim80'});
+
+    % -- Section 6b/6c: stimulus phase --
+    case 'stim_P9_phase_frac'
+        val = fn_safeGetIdx(S, {'cyc','stim','phase_frac'}, 1);
+    case 'stim_C2_phase_frac'
+        val = fn_safeGetIdx(S, {'cyc','stim','phase_frac'}, 2);
+    case 'stim_P9_jpc_deg'
+        val = fn_safeGetIdx(S, {'ph','stim','phase_abs_deg'}, 1);
+    case 'stim_C2_jpc_deg'
+        val = fn_safeGetIdx(S, {'ph','stim','phase_abs_deg'}, 2);
+
+    % -- Section 6e: participation drift & subspace coupling --
+    case 'part_rho_lag'
+        val = fn_safeGet(S, {'part','rho_lag'});
+    case 'part_p_lag'
+        val = fn_safeGet(S, {'part','p_lag'});
+    case 'part_drift_obs_ER'
+        val = fn_safeGet(S, {'part','drift','obs_ER'});
+    case 'part_drift_pred_ER'
+        val = fn_safeGet(S, {'part','drift','pred_ER'});
+    case 'part_net_recruit'
+        val = fn_safeMean(S, {'part','net_recruit'});
+    case 'part_r_couple'
+        val = fn_safeGet(S, {'part','r_couple'});
+    case 'part_p_couple'
+        val = fn_safeGet(S, {'part','p_couple'});
+    case 'part_potent_preC2'
+        val = fn_safePotentSplit(S, 'pre');
+    case 'part_potent_postC2'
+        val = fn_safePotentSplit(S, 'post');
+    case 'part_chance_potent'
+        val = fn_safeGet(S, {'part','chance_potent'});
+
     otherwise
         if isfield(S, fieldName)
             val = S.(fieldName);
@@ -194,10 +278,117 @@ switch fieldName
 end
 end
 
+% =============================================================================
+%  Safe nested-field helpers
+% =============================================================================
 function val = fn_safeGet(S, fieldChain)
 val = NaN;
-if isfield(S, fieldChain{1}) && isfield(S.(fieldChain{1}), fieldChain{2})
-    val = S.(fieldChain{1}).(fieldChain{2});
+cur = S;
+for k = 1:numel(fieldChain)
+    if ~isstruct(cur) || ~isfield(cur, fieldChain{k})
+        return;
+    end
+    cur = cur.(fieldChain{k});
+end
+if (isnumeric(cur) || islogical(cur)) && isscalar(cur)
+    val = double(cur);
+end
+end
+
+function val = fn_safeGetIdx(S, fieldChain, idx)
+val = NaN;
+cur = S;
+for k = 1:numel(fieldChain)
+    if ~isstruct(cur) || ~isfield(cur, fieldChain{k})
+        return;
+    end
+    cur = cur.(fieldChain{k});
+end
+if (isnumeric(cur) || islogical(cur)) && numel(cur) >= idx
+    val = double(cur(idx));
+end
+end
+
+function val = fn_safeNumel(S, fieldChain)
+val = NaN;
+cur = S;
+for k = 1:numel(fieldChain)
+    if ~isstruct(cur) || ~isfield(cur, fieldChain{k})
+        return;
+    end
+    cur = cur.(fieldChain{k});
+end
+if ~isempty(cur)
+    val = double(numel(cur));
+end
+end
+
+function val = fn_safeMean(S, fieldChain)
+val = NaN;
+cur = S;
+for k = 1:numel(fieldChain)
+    if ~isstruct(cur) || ~isfield(cur, fieldChain{k})
+        return;
+    end
+    cur = cur.(fieldChain{k});
+end
+if isnumeric(cur) && ~isempty(cur)
+    val = double(mean(cur(:), 'omitnan'));
+end
+end
+
+function val = fn_safeEpochSim(S, labA, labB)
+val = NaN;
+if ~isfield(S, 'dyn') || ~isstruct(S.dyn) || ~isfield(S.dyn, 'ok') || ~S.dyn.ok
+    return;
+end
+if ~isfield(S.dyn, 'epoch_sim') || ~isfield(S.dyn, 'ep_labels')
+    return;
+end
+iA = find(strcmp(S.dyn.ep_labels, labA), 1);
+iB = find(strcmp(S.dyn.ep_labels, labB), 1);
+if ~isempty(iA) && ~isempty(iB) && size(S.dyn.epoch_sim, 1) >= iA && size(S.dyn.epoch_sim, 2) >= iB
+    val = double(S.dyn.epoch_sim(iA, iB));
+end
+end
+
+function val = fn_safePotentSplit(S, whichHalf)
+% Mean fraction of step-to-step participation change in the Evoked K-D subspace
+% for pre-C2 (Evoked) vs. post-C2 cycles.
+val = NaN;
+if ~isfield(S, 'part') || ~isfield(S.part, 'ok') || ~S.part.ok || ~isfield(S.part, 'potent_frac')
+    return;
+end
+if ~isfield(S, 'dyn') || ~isfield(S.dyn, 'cycle_mid')
+    return;
+end
+t_mid = S.dyn.cycle_mid(:);
+pf    = S.part.potent_frac(:);
+if numel(t_mid) ~= numel(pf), return; end
+
+% Resolve t_C2 (and t_evoked_start if available)
+t_C2 = NaN;
+if isfield(S.dyn, 'c2_switch') && isfield(S.dyn.c2_switch, 't_C2')
+    t_C2 = S.dyn.c2_switch.t_C2;
+elseif isfield(S.dyn, 'ep_labels') && isfield(S.dyn, 'ep_bounds')
+    iP = find(strcmp(S.dyn.ep_labels, 'Perturbed'), 1);
+    if ~isempty(iP), t_C2 = S.dyn.ep_bounds(iP, 1); end
+end
+if isnan(t_C2), return; end
+
+t_ev = -Inf;
+if isfield(S.dyn, 'ep_labels') && isfield(S.dyn, 'ep_bounds')
+    iE = find(strcmp(S.dyn.ep_labels, 'Evoked'), 1);
+    if ~isempty(iE), t_ev = S.dyn.ep_bounds(iE, 1); end
+end
+
+if strcmp(whichHalf, 'pre')
+    m = (t_mid >= t_ev) & (t_mid < t_C2);
+else
+    m = (t_mid >= t_C2);
+end
+if any(m)
+    val = double(mean(pf(m), 'omitnan'));
 end
 end
 
