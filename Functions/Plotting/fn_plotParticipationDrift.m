@@ -1,13 +1,13 @@
 function fn_plotParticipationDrift(part, dyn, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTPARTICIPATIONDRIFT
+% FN_PLOTPARTICIPATIONDRIFT  Two clean, single-question figures for Section 6e.
 %
 %   Figure 1 (06e1_participation_drift.png / .pdf):
-%     A  Per-cycle neuron participation heatmap (sorted by peak cycle)
-%     B  Directional drift: participation similarity vs. time between cycles
+%     A  Per-cycle neuron participation heatmap (normalised to max-activity cycle)
+%     B  Directional drift: participation cosine similarity vs. time between cycles
 %
 %   Figure 2 (06e2_participation_latent_coupling.png / .pdf):
-%     C  Participation turnover vs. latent subspace movement
-%     D  Fraction of step-to-step participation change in the Evoked K-D subspace
+%     C  Participation cosine distance vs. latent subspace movement
+%     D  Fraction of step-to-step population rate change (Delta p_c) in the Evoked K-D subspace
 %
 %   FN_PLOTPARTICIPATIONDRIFT(part, dyn, recording_ID, figuresDir)
 
@@ -60,7 +60,7 @@ end
 xlim(ax1A, [0.5, nCyc + 0.5]);
 ylim(ax1A, [0.5, nN + 0.5]);
 xlabel(ax1A, 'Cycle');
-ylabel(ax1A, 'Neurons (sorted by peak cycle)');
+ylabel(ax1A, 'Neurons (sorted by max-activity cycle)');
 
 % Panel B: Directional drift
 ax1B = axes(fig1, 'Position', [0.58 0.16 0.38 0.72]);
@@ -91,7 +91,7 @@ end
 ylim(ax1B, [0, 1.05]);
 yticks(ax1B, 0:0.2:1.0);
 xlabel(ax1B, 'Time between cycles (s)');
-ylabel(ax1B, 'Participation similarity');
+ylabel(ax1B, 'Participation cosine similarity');
 text(ax1B, 0.98, 0.98, stat1B, 'Units', 'normalized', 'FontName', 'Arial', ...
     'FontSize', 9, 'HorizontalAlignment', 'right', 'VerticalAlignment', 'top');
 legend(ax1B, 'Location', 'southwest', 'Box', 'off', 'FontSize', 8.8);
@@ -123,7 +123,7 @@ if isfinite(xmax_a) && xmax_a > 0
 end
 ylim(ax2A, [0, 1.02]);
 yticks(ax2A, 0:0.2:1.0);
-xlabel(ax2A, 'Participation turnover');
+xlabel(ax2A, 'Participation cosine distance (1 - cos sim)');
 ylabel(ax2A, 'Latent subspace movement');
 text(ax2A, 0.04, 0.96, sprintf('r = %.2f (%s)', part.r_couple, fmtP(part.p_couple)), ...
     'Units', 'normalized', 'FontName', 'Arial', 'FontSize', 9.5, ...
@@ -147,7 +147,7 @@ xlim(ax2B, dyn.t_range);
 ylim(ax2B, [0, 1.05]);
 yticks(ax2B, 0:0.2:1.0);
 xlabel(ax2B, 'Time (s)');
-ylabel(ax2B, sprintf('Fraction in Evoked %dD subspace', part.K_potent));
+ylabel(ax2B, sprintf('Fraction of \\Delta p_c in Evoked %dD subspace', part.K_potent));
 text(ax2B, dyn.t_range(2) * 0.98, part.chance_potent + 0.025, ...
     sprintf('Chance (%.2f)', part.chance_potent), 'Color', colDark, ...
     'FontName', 'Arial', 'FontSize', 8.8, 'HorizontalAlignment', 'right', ...
