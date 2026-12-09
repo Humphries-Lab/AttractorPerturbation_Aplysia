@@ -1,7 +1,7 @@
 function fn_plotDynamicalEpochs(dyn, recording_ID, figuresDir) %#ok<INUSL>
 % FN_PLOTDYNAMICALEPOCHS  Publication-ready 4-panel summary for fn_dynamicalEpochs.
 %   A  Cycle-by-cycle subspace alignment
-%   B  Cycle clusters over time with stimuli (P9, C2) and protocol epochs
+%   B  Cycle clusters over time with stimuli (P9, C2), straddling cycle, and 1st causal post-C2 switch
 %   C  Cycles per cluster in each protocol epoch
 %   D  Mean subspace alignment between protocol epochs
 
@@ -60,10 +60,19 @@ ylabel(axA, 'Cycle');
 
 %% Panel B: Cycle clusters on the time axis
 axB = nexttile(tlo, 2); hold(axB, 'on');
+stradCyc = [];
+if isfield(dyn, 'c2_switch') && ~isempty(dyn.c2_switch.strad_cyc)
+    stradCyc = dyn.c2_switch.strad_cyc;
+end
 for c = 1:nSeg
     t1 = dyn.cycle_t(c, 1); t2 = dyn.cycle_t(c, 2);
-    patch(axB, [t1 t2 t2 t1], [0 0 1 1], cmap(dyn.grps(c), :), ...
-        'EdgeColor', 'w', 'LineWidth', 0.8);
+    if ismember(c, stradCyc)
+        patch(axB, [t1 t2 t2 t1], [0 0 1 1], cmap(dyn.grps(c), :), ...
+            'EdgeColor', 'k', 'LineStyle', '--', 'LineWidth', 1.4);
+    else
+        patch(axB, [t1 t2 t2 t1], [0 0 1 1], cmap(dyn.grps(c), :), ...
+            'EdgeColor', 'w', 'LineWidth', 0.8);
+    end
 end
 xl = dyn.t_range;
 xlim(axB, xl);
@@ -101,12 +110,26 @@ for e = 1:nE
             'VerticalAlignment', 'bottom', 'FontSize', 8.8);
     end
 end
+
 hL = gobjects(1, nG);
+legTxt = arrayfun(@(g) sprintf('Cluster %d', g), 1:nG, 'UniformOutput', false);
 for g = 1:nG
     hL(g) = patch(axB, NaN, NaN, cmap(g, :), 'EdgeColor', 'none');
 end
-legend(axB, hL, arrayfun(@(g) sprintf('Cluster %d', g), 1:nG, 'UniformOutput', false), ...
-    'Location', 'eastoutside', 'Box', 'off', 'FontSize', 9);
+if ~isempty(stradCyc)
+    hL(end+1) = patch(axB, NaN, NaN, [0.92 0.92 0.92], ...
+        'EdgeColor', 'k', 'LineStyle', '--', 'LineWidth', 1.3);
+    legTxt{end+1} = 'Straddling C2 cycle';
+end
+if isfield(dyn, 'c2_switch') && ~isnan(dyn.c2_switch.first_causal_switch_t)
+    tSw = dyn.c2_switch.first_causal_switch_t;
+    if tSw >= xl(1) && tSw <= xl(2)
+        hSw = plot(axB, tSw, 1.01, 'kv', 'MarkerFaceColor', 'k', 'MarkerSize', 6.5);
+        hL(end+1) = hSw;
+        legTxt{end+1} = sprintf('1st post-C2 switch (+%.0fs)', dyn.c2_switch.lag_s);
+    end
+end
+legend(axB, hL, legTxt, 'Location', 'eastoutside', 'Box', 'off', 'FontSize', 8.8);
 set(axB, 'YTick', []);
 xlabel(axB, 'Time (s)');
 
@@ -195,4 +218,4 @@ if ~isempty(figuresDir)
     fprintf('  Saved: %s (+ .pdf)\n', out_png);
 end
 drawnow;
-end
+end 
