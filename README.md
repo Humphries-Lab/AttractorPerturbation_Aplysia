@@ -134,15 +134,10 @@ In sensitization experiments, it is necessary to separate the *strength* of the 
 | `cross_recur_density` | How often Evoked-epoch states recur *within the Recovery epoch*, using one shared epsilon (calibrated on Evoked). |
 | `t_attractor_onset` | Time (s) the population first detectably locked onto a recurring state after the stimulus. |
 | `onset_detected` | `true` if lock-on was genuinely detected; `false` means detection failed and timing columns are fallbacks. |
-
-**Cycle-by-Cycle & Participation Drift Variables**
-*(Saved as structs `dyn`, `dyn_surr`, `cyc`, `ph`, and `part` inside `<recording_ID>_results.mat`)*
-
-| Variable | Meaning |
-|---|---|
 | `dyn.similarity`, `dyn.grps` | Cycle-by-cycle subspace alignment matrix and cluster assignment per jPCA cycle (dynamical epochs), compared against protocol epochs in `dyn.EvR` and `dyn.BvR`. |
+| `dyn.c2_switch` | Causal post-C2 switch summary: flags any C2-straddling cycle separately and anchors switch onset (`first_causal_switch_t`, `lag_s`) on the first complete post-C2 cycle. |
 | `dyn.drift` | Linear within-epoch drift fit (`slope_per_min`, `obs_ER`, `pred_ER`, `frac_extrapolated`) testing whether Evoked–Recovery alignment sits below slow time-drift expectation. |
-| `dyn.boundary`, `dyn.landmark_test` | Early-vs-late split alignment profile across cut times (no clustering) and 10,000-permutation cluster-switch timing test against the four protocol times. |
+| `dyn.boundary`, `dyn.landmark_test` | Early-vs-late split alignment profile across cut times (no clustering) and 10,000-permutation causal forward-lag test of cluster-switch timing against the four protocol times. |
 | `dyn_surr` | Circular-shift surrogate controls ($N = 99$) and empirical $p$-values for first jPCA plane variance (`rot6`), within- minus between-cluster alignment (`contrast`), and PCs for 80% variance (`ndim80`). |
 | `cyc`, `ph` | Per-cycle `PR_norm`, step-to-step and reference alignment (`align_prev`, `align_ref`), time-fraction stimulus phase (`cyc.stim.phase_frac`), and stimulus angle in the first 6-PC jPCA plane (`ph.stim.phase_abs_deg`). |
 | `part.P_norm`, `part.net_recruit` | Per-cycle neuron participation (normalised to peak cycle) and step-to-step recruitment vs. dropout index ($\ge 20\%$ of peak cycle). |
