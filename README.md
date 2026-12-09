@@ -3,11 +3,6 @@
 MATLAB toolbox for analysing population-level low-D neural attractor dynamics after a
 motor perturbation in *Aplysia* recordings. Couple of sister pipelines have been added which traces the motor activity without the perturbation and motor activity across P9 repeated stimuli for sensitization.
 
-A single user-edited settings script, a folder of small reusable
-functions (one function per file, each documenting the inputs/outputs and
-which window of the time series it operates on), and a top-level pipeline
-script that only calls those functions in sequence.
-
 ## Top-level scripts
 
 1. **`Config_UserSettings.m`** - the *only* place parameters should be
