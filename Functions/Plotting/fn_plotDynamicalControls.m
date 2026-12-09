@@ -1,9 +1,9 @@
 function fn_plotDynamicalControls(dyn, surr, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTDYNAMICALCONTROLS 
+% FN_PLOTDYNAMICALCONTROLS  Two clean control figures using plain, established terminology.
 %
 %   Figure 1 (06c1_stimulus_alignment.png / .pdf):
 %     A  Single-cut test (no clustering): alignment within early/late halves minus between halves.
-%     B  Timing of cluster switches: mean distance from protocol times to nearest cluster switch.
+%     B  Causal timing of cluster switches: mean forward lag from protocol times to first post-landmark switch.
 %
 %   Figure 2 (06c2_surrogate_controls.png / .pdf):
 %     Data (diamond) vs. circularly shifted surrogates (grey dots).
@@ -19,7 +19,7 @@ gry  = [0.55 0.55 0.55];
 red  = [0.84 0.37 0.00];
 
 %% ========================================================================
-%  FIGURE 1 (06c1): Single-cut alignment test (A) & cluster-switch timing (B)
+%  FIGURE 1 (06c1): Single-cut alignment test (A) & causal switch timing (B)
 %  ========================================================================
 fig1 = figure('Name', '06c1 Stimulus alignment', 'Color', 'w', ...
     'Position', [100 100 1120 450], 'Visible', 'on');
@@ -52,7 +52,7 @@ end
 xlabel(axA, 'Cut time (s)');
 ylabel(axA, 'Alignment: within halves - between halves');
 
-% Panel B: Distance from protocol times to nearest cluster switch
+% Panel B: Causal forward lag from protocol times to first post-landmark cluster switch
 axB = axes(fig1, 'Position', [0.57 0.16 0.38 0.72]); hold(axB, 'on');
 lt = dyn.landmark_test;
 if lt.ok
@@ -60,12 +60,12 @@ if lt.ok
     xline(axB, lt.observed, '-', 'Color', red, 'LineWidth', 2.0);
     yl = ylim(axB);
     ylim(axB, [0, yl(2) * 1.18]);
-    text(axB, 0.97, 0.93, sprintf('p = %.3f', lt.p), 'Units', 'normalized', ...
-        'FontName', 'Arial', 'HorizontalAlignment', 'right', 'FontSize', 9.5);
+    text(axB, 0.97, 0.93, sprintf('obs = +%.1f s, p = %.3f', lt.observed, lt.p), ...
+        'Units', 'normalized', 'FontName', 'Arial', 'HorizontalAlignment', 'right', 'FontSize', 9.5);
 else
-    text(axB, 0.5, 0.5, 'No cluster switches in window', 'Units', 'normalized', 'HorizontalAlignment', 'center');
+    text(axB, 0.5, 0.5, 'No causal post-landmark switches', 'Units', 'normalized', 'HorizontalAlignment', 'center');
 end
-xlabel(axB, 'Mean distance to nearest cluster switch (s)');
+xlabel(axB, 'Mean forward lag to post-landmark switch (s)');
 ylabel(axB, 'Proportion of permutations');
 
 set(findall(fig1, '-property', 'FontName'), 'FontName', 'Arial');
@@ -104,7 +104,7 @@ end
 
 set(findall(fig2, '-property', 'FontName'), 'FontName', 'Arial');
 set(axes_all, 'Box', 'off', 'TickDir', 'out', 'LineWidth', 1.1, 'FontSize', 10, ...
-    'XTickLabelRotation', 0);   % horizontal labels -> zero bottom clipping
+    'XTickLabelRotation', 0);
 addPanelLetters(axes_all, letters, -0.24, 1.04);
 exportDual(fig2, figuresDir, '06c2_surrogate_controls');
 end
