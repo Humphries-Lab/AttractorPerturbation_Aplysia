@@ -1,6 +1,6 @@
 function dyn = fn_dynamicalEpochs(spike_conv, fs, t_range_s, cfg, ep_bounds, ep_labels)
 % FN_DYNAMICALEPOCHS  Data-driven epoch detection by cycle-by-cycle subspace
-% alignment (based on Colins Rodriguez's jPCA pipeline).
+% alignment (Colins Rodriguez's jPCA / recurrence / clustering pipeline).
 %
 %   dyn = FN_DYNAMICALEPOCHS(spike_conv, fs, t_range_s, cfg, ep_bounds, ep_labels)
 %
@@ -38,13 +38,15 @@ function dyn = fn_dynamicalEpochs(spike_conv, fs, t_range_s, cfg, ep_bounds, ep_
 %   .jpca_var_top2, .is_rotational - rotational variance (first jPC plane) of the whole window
 %   .runs, .change_t, .change_from/.change_to, .returns_to - contiguous stretches of one cluster
 %                    (dynamical epochs), the times where the epoch changes, clusters that recur
-%   .landmarks       - protocol landmarks and the signed lag (s) to the nearest detected change
+%   .landmarks       - protocol landmarks and the causal forward lag (s) to the first change at/after each landmark
 %   .sim_thresh      - within/between-cluster alignment, shuffle-chance (95th pct), and the
 %                    threshold that best separates same- from different-cluster pairs (+AUC)
-%   .landmark_test   - permutation test: are change points closer to the landmarks than chance?
+%   .landmark_test   - one-sided permutation test: do causal post-landmark change points follow
+%                    landmarks more closely than chance?
 %   .boundary        - contrast (within - between block alignment) for every split; landmark percentiles
 %   .BvR             - Baseline vs Recovery summary
 %   .drift           - lag-matched check: Evoked<->Recovery alignment vs what within-epoch drift predicts
+%   .c2_switch       - causal post-C2 switch summary anchored on the first complete post-C2 cycle
 %
 % Requires Statistics Toolbox (pca, pdist) and the Dynamical_epochs +
 % jPCA_Aplysia code in cfg.DYN_CODE_DIR (added to the path at the END so it
@@ -92,7 +94,7 @@ end
 fprintf('  Dynamical epochs: %d neurons, %d bins of %.1f ms (%.0f-%.0f s)\n', ...
     nN, nb, bin_eff, t0, t0 + nb*bin_eff/1000);
 
-% jPCA drops into the debugger when its input-size checks fail, e.g. when
+% jPCA calls keyboard (drops into the debugger) when its input-size checks fail, e.g. when
 % no low-dimensional rotational structure exists and it keeps adding PCs. Turn that into an
 % error, only while this function runs.
 c3 = fn_installKeyboardGuard(); %#ok<NASGU>
@@ -251,28 +253,36 @@ change_to   = grps(chg);
 runs_per_cluster = accumarray(grps, 1, [nGroups 1]);
 returns_to  = find(runs_per_cluster > 1)';         % clusters that come back after a different one
 
-% distance from each protocol landmark to the nearest detected change point
-lm_t    = [ep_bounds(1, 2); ep_bounds(2:end, 1)];      % P9, then the start of each later epoch
-lm_name = [{'P9'}, cellfun(@(x) ['start of ' x], ep_labels(2:end), 'UniformOutput', false)];
+% Causal forward lag from each protocol landmark to the FIRST change point
+% whose new-cluster cycle starts at or after the landmark (ignores pre-stimulus switches)
+lm_t     = [ep_bounds(1, 2); ep_bounds(2:end, 1)];      % P9, then the start of each later epoch
+lm_name  = [{'P9'}, cellfun(@(x) ['start of ' x], ep_labels(2:end), 'UniformOutput', false)];
 lm_short = [{'P9'}, cellfun(@(x) x(1:min(3, numel(x))), ep_labels(2:end), 'UniformOutput', false)];
-lm_lag  = nan(numel(lm_t), 1);                     % signed: change point minus landmark (s)
+lm_lag   = nan(numel(lm_t), 1);                         % causal forward lag: first change_t >= lm_t(k) minus lm_t(k)
 for k = 1:numel(lm_t)
     if lm_t(k) > t_range_s(1) && lm_t(k) < t_range_s(2) && ~isempty(change_t)
-        [~, ix] = min(abs(change_t - lm_t(k)));
-        lm_lag(k) = change_t(ix) - lm_t(k);
+        dt = change_t - lm_t(k);
+        dt = dt(dt >= 0);                               % strictly causal (first complete cycle at/after landmark)
+        if ~isempty(dt)
+            lm_lag(k) = min(dt);
+        end
     end
 end
 fprintf('  Change points (s): %s\n', mat2str(round(change_t', 1)));
 for k = 1:numel(lm_t)
     if ~isnan(lm_lag(k))
-        fprintf('    nearest change to %s (%.0f s): %+.1f s (mean cycle %.1f s)\n', ...
+        fprintf('    first causal change after %s (%.0f s): +%.1f s (mean cycle %.1f s)\n', ...
             lm_name{k}, lm_t(k), lm_lag(k), mean(segment_s));
+    elseif lm_t(k) > t_range_s(1) && lm_t(k) < t_range_s(2)
+        fprintf('    first causal change after %s (%.0f s): none\n', lm_name{k}, lm_t(k));
     end
 end
 
 
-% Is the proximity of change points to the protocol landmarks better than chance?
+% Is the causal proximity of change points to the protocol landmarks better than chance?
 % Null: the same number of change points placed on randomly chosen cycle boundaries.
+% One-sided forward lag (>= 0); if a permutation has no change point >= lm_t(k),
+% right-censor at the remaining recording duration (t_range_s(2) - lm_t(k)).
 nPerm = 10000;
 if isfield(cfg, 'DYN_NPERM'), nPerm = cfg.DYN_NPERM; end
 lm_in = find(~isnan(lm_lag));
@@ -280,20 +290,30 @@ landmark_test = struct('ok', false, 'observed', NaN, 'p', NaN, 'p_each', nan(num
 cand = cycle_t(2:end, 1);                          % change points can only fall on cycle boundaries
 nChg = numel(change_t);
 if ~isempty(lm_in) && nChg >= 1 && numel(cand) >= nChg
-    obsAbs = abs(lm_lag(lm_in));
+    obsLag = lm_lag(lm_in);                        % already >= 0
+    lm_eval = lm_t(lm_in);
+    censor_lag = t_range_s(2) - lm_eval;
     M = nan(nPerm, numel(lm_in));
     for q = 1:nPerm
         ct = cand(randperm(numel(cand), nChg));
-        M(q, :) = min(abs(ct(:) - lm_t(lm_in)'), [], 1);
+        for j = 1:numel(lm_in)
+            dt = ct - lm_eval(j);
+            dt = dt(dt >= 0);
+            if isempty(dt)
+                M(q, j) = censor_lag(j);
+            else
+                M(q, j) = min(dt);
+            end
+        end
     end
     nullMean = mean(M, 2);
     landmark_test.ok = true;
-    landmark_test.observed = mean(obsAbs);
+    landmark_test.observed = mean(obsLag);
     landmark_test.null = nullMean;
-    landmark_test.p = (1 + sum(nullMean <= mean(obsAbs))) / (1 + nPerm);
-    landmark_test.p_each(lm_in) = (1 + sum(M <= obsAbs', 1)') / (1 + nPerm);
+    landmark_test.p = (1 + sum(nullMean <= mean(obsLag))) / (1 + nPerm);
+    landmark_test.p_each(lm_in) = (1 + sum(M <= obsLag', 1)') / (1 + nPerm);
     landmark_test.expected_random = mean(nullMean);
-    fprintf('  Change points vs landmarks: mean |lag| %.1f s (random expectation %.1f s), permutation p = %.3f\n', ...
+    fprintf('  Causal change points vs landmarks: mean lag +%.1f s (random expectation +%.1f s), permutation p = %.3f\n', ...
         landmark_test.observed, landmark_test.expected_random, landmark_test.p);
 end
 
@@ -445,14 +465,19 @@ dyn.BvR = BvR;
 dyn.sim_thresh = sim_thresh;
 dyn.drift = drift;
 dyn.pairs = struct('lag_s', lag_s, 'sim', sv, 'type', ptype, 'same_cluster', same);
-% Cycle budget after the perturbation (target: cfg.DYN_MIN_POST_CYCLES, default 10)
+
+% Cycle budget & causal post-C2 switch summary (anchored on first complete post-C2 cycle)
 minPost = 10;
 if isfield(cfg, 'DYN_MIN_POST_CYCLES'), minPost = cfg.DYN_MIN_POST_CYCLES; end
 iP = find(strcmp(ep_labels, 'Perturbed'), 1);
 if isempty(iP), iP = iR; end
 dyn.n_post_cycles = NaN; dyn.n_post_clean = NaN; dyn.n_recovery_cycles = NaN; dyn.post_t0 = NaN;
+c2_sw = struct('t_C2', NaN, 'pre_cyc', [], 'strad_cyc', [], 'post_cyc', [], ...
+    'first_complete_post_t', NaN, 'switched_at_first_post', false, ...
+    'switch_via_straddling', false, 'first_causal_switch_t', NaN, 'lag_s', NaN);
 if ~isempty(iP)
-    dyn.post_t0 = ep_bounds(iP, 1);
+    t_C2 = ep_bounds(iP, 1);
+    dyn.post_t0 = t_C2;
     dyn.n_post_cycles = sum(cycle_mid >= dyn.post_t0);
     if ~isempty(iR), dyn.n_recovery_cycles = sum(epoch_of_cycle == iR); end
     fprintf('  Cycles after perturbation (t >= %.1f s): %d (Recovery epoch only: %d) | target >= %d\n', ...
@@ -463,7 +488,34 @@ if ~isempty(iP)
         fprintf('  Note: %d cycles after the perturbation, below the %d hoped for. Reported as attained (not forced).\n', ...
             dyn.n_post_cycles, minPost);
     end
+
+    c2_sw.t_C2      = t_C2;
+    c2_sw.pre_cyc   = find(cycle_t(:,2) <= t_C2, 1, 'last');
+    c2_sw.strad_cyc = find(cycle_t(:,1) <  t_C2 & cycle_t(:,2) > t_C2);
+    c2_sw.post_cyc  = find(cycle_t(:,1) >= t_C2, 1, 'first');
+
+    if ~isempty(c2_sw.post_cyc)
+        c2_sw.first_complete_post_t = cycle_t(c2_sw.post_cyc, 1);
+        post_switches = change_t(change_t >= c2_sw.first_complete_post_t);
+        if ~isempty(post_switches)
+            c2_sw.first_causal_switch_t = post_switches(1);
+        end
+        if ~isempty(c2_sw.pre_cyc)
+            c2_sw.switched_at_first_post = (grps(c2_sw.post_cyc) ~= grps(c2_sw.pre_cyc));
+            if c2_sw.switched_at_first_post && (isempty(post_switches) || post_switches(1) > c2_sw.first_complete_post_t)
+                c2_sw.switch_via_straddling = true;
+                c2_sw.first_causal_switch_t = c2_sw.first_complete_post_t;
+            end
+        end
+        if ~isnan(c2_sw.first_causal_switch_t)
+            c2_sw.lag_s = c2_sw.first_causal_switch_t - t_C2;
+        end
+        fprintf('  Post-C2 switch (first complete cycle #%d at %.1f s, straddling=%s): switched_immediately=%d, first causal switch=%.1f s (+%.1f s)\n', ...
+            c2_sw.post_cyc, c2_sw.first_complete_post_t, mat2str(c2_sw.strad_cyc'), ...
+            c2_sw.switched_at_first_post, c2_sw.first_causal_switch_t, c2_sw.lag_s);
+    end
 end
+dyn.c2_switch = c2_sw;
 dyn.params = struct('bin_ms', bin_eff, 'min_seg_s', cfg.DYN_MIN_SEG_S, ...
     'rec_thresh', cfg.DYN_REC_THRESH, 'seed', cfg.DYN_SEED);
 end
