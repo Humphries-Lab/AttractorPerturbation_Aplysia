@@ -288,6 +288,7 @@ if cfg.DYN_ENABLE
         dyn = fn_dynamicalEpochs(spike_conv, cfg.fs, dyn_range, cfg, ep_bounds, ep_labels);
         fn_plotDynamicalEpochs(dyn, cfg.recording_ID, cfg.FIGURES_DIR);
         fn_plotDynamicalThreshold(dyn, cfg.recording_ID, cfg.FIGURES_DIR);
+        fn_plotPeriPerturbJPCvsPC(spike_conv, cfg.fs, dyn, cfg, cfg.recording_ID, cfg.FIGURES_DIR); % peri-C2 jPCA sanity check
  
         % 6b - per-cycle PR, alignment (attractor movement) and stimulus phase
         try
@@ -301,8 +302,7 @@ if cfg.DYN_ENABLE
         
         % 6c - stimulus phase as a rotation angle in the jPC plane 
         try
-            ph = fn_stimulusPhaseJPC(spike_conv, cfg.fs, dyn, dyn_range, [t_P9 t_C2], {'P9','C2'}, ...
-                cfg.FIGURES_DIR, cfg.recording_ID);
+            ph = fn_stimulusPhaseJPC(spike_conv, cfg.fs, dyn, dyn_range, [t_P9 t_C2], {'P9','C2'});
         catch ME3
             warning('Run_Attractor_Analysis:StimPhaseFailed', 'Section 6c skipped: %s', ME3.message);
             ph = struct('ok', false);
