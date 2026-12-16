@@ -15,8 +15,7 @@ motor perturbation in *Aplysia* recordings. Couple of sister pipelines have been
    -> PCA -> windowed PCA & participation ratio -> subspace alignment ->
    recurrence-density analysis -> RR-based attractor epoch detection ->
    jPCA cycle-based dynamical epoch detection, drift & surrogate controls,
-   per-cycle metrics & stimulus phase, and single-neuron participation
-   drift), saving all figures to `cfg.FIGURES_DIR` and a results `.mat`
+   per-cycle metrics & stimulus phase, saving all figures to `cfg.FIGURES_DIR` and a results `.mat`
    file to `cfg.RESULTS_DIR`.
 3. **`Run_Evoked_Analysis.m`** - companion pipeline for any single-stimulus
    recording without perturbation (Baseline + Evoked only, no Recovery epoch).
@@ -57,7 +56,7 @@ motor perturbation in *Aplysia* recordings. Couple of sister pipelines have been
   - `Dimensionality/` - PCA, windowed PCA, participation ratio (fixed & sliding)
   - `SubspaceAlignment/` - the alignment metric, K selection, epoch/K-sweep/sliding alignment
   - `Recurrence/` - recurrence density, cross-recurrence density, epsilon calibration, attractor epoch detection
-  - `DynamicalEpochs/` - jPCA cycle detection, cycle-by-cycle subspace alignment and clustering (`fn_dynamicalEpochs`), recurrence-threshold sweep (`fn_dynamicalSweep`), circular-shift surrogates (`fn_dynamicalSurrogate`), per-cycle readouts (`fn_dynamicalCycleMetrics`), stimulus angle in the first jPCA plane (`fn_stimulusPhaseJPC`), and single-neuron participation drift & latent coupling (`fn_cycleParticipationDrift`)
+  - `DynamicalEpochs/` - jPCA cycle detection, cycle-by-cycle subspace alignment and clustering (`fn_dynamicalEpochs`), recurrence-threshold sweep (`fn_dynamicalSweep`), circular-shift surrogates (`fn_dynamicalSurrogate`), per-cycle readouts (`fn_dynamicalCycleMetrics`) and stimulus angle in the first jPCA plane (`fn_stimulusPhaseJPC`)
   - `Plotting/` - one function per figure; each takes only the data it needs to draw and a save path 
   - `Utils/` - small generic helpers (pass/fail check, ternary, run-length detection, synthetic subspace construction)
 - **`Validation/`** - synthetic validation ("unit test") scripts for the two
@@ -135,9 +134,6 @@ In sensitization experiments, it is necessary to separate the *strength* of the 
 | `dyn.boundary`, `dyn.landmark_test` | Early-vs-late split alignment profile across cut times (no clustering) and 10,000-permutation causal forward-lag test of cluster-switch timing against the four protocol times. |
 | `dyn_surr` | Circular-shift surrogate controls ($N = 99$) and empirical $p$-values for first jPCA plane variance (`rot6`), within- minus between-cluster alignment (`contrast`), and PCs for 80% variance (`ndim80`). |
 | `cyc`, `ph` | Per-cycle `PR_norm`, step-to-step and reference alignment (`align_prev`, `align_ref`), time-fraction stimulus phase (`cyc.stim.phase_frac`), and stimulus angle in the first 6-PC jPCA plane (`ph.stim.phase_abs_deg`). |
-| `part.P_norm`, `part.net_recruit` | Per-cycle neuron participation (normalised to peak cycle) and step-to-step recruitment vs. dropout index ($\ge 20\%$ of peak cycle). |
-| `part.rho_lag`, `part.r_couple` | Within-epoch participation drift ($\rho$) and coupling between participation turnover ($1 - \cos$) and latent subspace movement ($1 - S_{ij}$), each tested with 5,000-permutation Mantel tests (`part.p_lag`, `part.p_couple`). |
-| `part.potent_frac` | Fraction of step-to-step participation change ($\|\Delta \mathbf{p}_c\|^2$) lying inside the Evoked $K$-D subspace, compared against isotropic chance (`part.chance_potent = K/N`). |
 
 ## Things to be aware of
 
@@ -167,9 +163,6 @@ In sensitization experiments, it is necessary to separate the *strength* of the 
   `'Processes'` pool when the Parallel Computing Toolbox is available (set
   `cfg.DYN_PAR_WORKERS = 0` to run serially) and cache results in
   `Results/<recording_ID>_surrogates.mat`.
-- Because cycle pairs share cycles, `fn_cycleParticipationDrift` evaluates
-  within-epoch drift and turnover-to-latent coupling using 5,000-permutation
-  Mantel tests (shuffling cycle indices rather than cycle pairs).
 
 ## Problems?
 
