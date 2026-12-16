@@ -85,5 +85,5 @@ if hasFit
 end
 fn_formatAxes(fig2, 'Arial', 10);
 exportgraphics(fig2, fullfile(figuresDir, '06b2_drift_check.png'), 'Resolution', 500);
-drawnow;   % figure stays open on screen
+drawnow;   
 end

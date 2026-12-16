@@ -1,5 +1,6 @@
 function fn_plotPeriPerturbJPCvsPC(spike_conv, fs, dyn, cfg, varargin)
-% FN_PLOTPERIPERTURBJPCVSPC  Publication-ready peri-C2 trajectory check (06a2_periC2_jPCvsPC).
+
+% FN_PLOTPERIPERTURBJPCVSPC  
 %
 %   Compares the exact same peri-C2 window (last 2 complete pre-C2 cycles through
 %   first 2 complete post-C2 cycles) in:
@@ -143,13 +144,13 @@ fprintf('  Peri-C2 window (%.0f-%.0f s): jPC1-2 %.1f%% vs PC1-2 %.1f%% of 6D var
 fig = figure('Name', '06a2 Peri-C2 jPCA vs PC', 'Color', 'w', ...
     'Position', [80 120 1260 440], 'Visible', 'on');
 
-% Okabe-Ito palette (vermilion reserved strictly for C2 across all panels)
+% Okabe-Ito palette 
 colBlueLight   = [0.42 0.72 0.90];
 colBlue        = [0.00 0.45 0.70];
 colAmber       = [0.90 0.62 0.00];
 colPurpleLight = [0.80 0.47 0.65];
 colPurpleDark  = [0.55 0.20 0.45];
-colRed         = [0.84 0.37 0.00];   % C2 stimulus colour (matches all Section 6 plots)
+colRed         = [0.84 0.37 0.00];   
 colTeal        = [0.00 0.62 0.45];
 colCharcoal    = [0.15 0.15 0.15];
 
@@ -168,7 +169,6 @@ plotTrajClean(axA, jpc2_w, t_w, seg_s, sel_pre, strad_idx, sel_post, iC2, ...
 plotTrajClean(axB, pc2_w, t_w, seg_s, sel_pre, strad_idx, sel_post, iC2, ...
     cPre, colAmber, cPost, colRed, 'PC 1', 'PC 2', sprintf('%.0f%% of 6D var', v_pc2_w));
 
-% Shared legend centered along the bottom
 hold(axA, 'on');
 hPre  = plot(axA, NaN, NaN, '-', 'Color', colBlue,       'LineWidth', 2.0);
 hPost = plot(axA, NaN, NaN, '-', 'Color', colPurpleDark, 'LineWidth', 2.0);
@@ -206,7 +206,6 @@ xlabel(axC, 'Time from C2 (s)');
 ylabel(axC, 'Deviation from pre-C2 (SD)');
 legend(axC, 'Location', 'northwest', 'Box', 'off', 'FontSize', 8.8);
 
-% Global styling matching 06c1 / 06c2 / 06e1 / 06e2
 set(findall(fig, '-property', 'FontName'), 'FontName', 'Arial');
 set([axA axB axC], 'Box', 'off', 'TickDir', 'out', 'LineWidth', 1.1, 'FontSize', 10);
 addPanelLetters([axA axB axC], {'A', 'B', 'C'}, -0.20, 1.05);
@@ -241,7 +240,6 @@ for k = 1:numel(sel_post)
     addArrowHead(ax, XY(m,:), col, span);
 end
 
-% C2 onset marker in the same vermilion used across Section 6 + bold C2 label
 plot(ax, XY(iC2,1), XY(iC2,2), 'd', 'MarkerFaceColor', colC2, ...
     'MarkerEdgeColor', 'w', 'LineWidth', 1.2, 'MarkerSize', 8.5);
 text(ax, XY(iC2,1) + 0.045 * span, XY(iC2,2), 'C2', 'Color', colC2, ...
@@ -293,15 +291,9 @@ function exportDual(fig, figuresDir, baseName)
 if ~isempty(figuresDir)
     if ~exist(figuresDir, 'dir'), mkdir(figuresDir); end
     out_png = fullfile(figuresDir, [baseName '.png']);
-    out_pdf = fullfile(figuresDir, [baseName '.pdf']);
     if isfile(out_png), delete(out_png); end
-    if isfile(out_pdf), delete(out_pdf); end
     exportgraphics(fig, out_png, 'Resolution', 500);
-    try
-        exportgraphics(fig, out_pdf, 'ContentType', 'vector');
-    catch
-    end
-    fprintf('  Saved: %s (+ .pdf)\n', out_png);
+    fprintf('  Saved: %s\n', out_png);
 end
 drawnow;
 end

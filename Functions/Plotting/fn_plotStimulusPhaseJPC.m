@@ -1,4 +1,5 @@
 function fn_plotStimulusPhaseJPC(ph, dyn, recording_ID, figuresDir) %#ok<INUSD>
+
 % FN_PLOTSTIMULUSPHASEJPC 
 %   A  Population trajectory in the first jPCA plane, highlighting each stimulus cycle
 %   B  Angle of the population state in the first jPCA plane at each stimulus
@@ -91,15 +92,12 @@ drawnow;
 if ~isempty(figuresDir)
     if ~exist(figuresDir, 'dir'), mkdir(figuresDir); end
     out_png = fullfile(figuresDir, '06e_stimulus_phase_jpc.png');
-    out_pdf = fullfile(figuresDir, '06e_stimulus_phase_jpc.pdf');
     if isfile(out_png), delete(out_png); end
-    if isfile(out_pdf), delete(out_pdf); end
     try
         exportgraphics(fig, out_png, 'Resolution', 500);
-        exportgraphics(fig, out_pdf, 'ContentType', 'vector');
     catch
-        print(fig, out_png, '-dpng', '-r300');
+        print(fig, out_png, '-dpng', '-r500');
     end
-    fprintf('  Saved: %s (+ .pdf)\n', out_png);
+    fprintf('  Saved: %s\n', out_png);
 end
 end

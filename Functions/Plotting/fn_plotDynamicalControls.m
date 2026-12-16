@@ -1,11 +1,11 @@
 function fn_plotDynamicalControls(dyn, surr, recording_ID, figuresDir) %#ok<INUSD>
-% FN_PLOTDYNAMICALCONTROLS  Two clean control figures using plain, established terminology.
+% FN_PLOTDYNAMICALCONTROLS 
 %
-%   Figure 1 (06c1_stimulus_alignment.png / .pdf):
+%   Figure 1 (06c1_stimulus_alignment.png):
 %     A  Single-cut test (no clustering): alignment within early/late halves minus between halves.
 %     B  Causal timing of cluster switches: mean forward lag from protocol times to first post-landmark switch.
 %
-%   Figure 2 (06c2_surrogate_controls.png / .pdf):
+%   Figure 2 (06c2_surrogate_controls.png):
 %     Data (diamond) vs. circularly shifted surrogates (grey dots).
 %     C  % variance in first jPCA plane (6 PCs)
 %     D  Within- minus between-cluster alignment
@@ -143,15 +143,9 @@ function exportDual(fig, figuresDir, baseName)
 if ~isempty(figuresDir)
     if ~exist(figuresDir, 'dir'), mkdir(figuresDir); end
     out_png = fullfile(figuresDir, [baseName '.png']);
-    out_pdf = fullfile(figuresDir, [baseName '.pdf']);
     if isfile(out_png), delete(out_png); end
-    if isfile(out_pdf), delete(out_pdf); end
     exportgraphics(fig, out_png, 'Resolution', 500);
-    try
-        exportgraphics(fig, out_pdf, 'ContentType', 'vector');
-    catch
-    end
-    fprintf('  Saved: %s (+ .pdf)\n', out_png);
+    fprintf('  Saved: %s\n', out_png);
 end
 drawnow;
 end

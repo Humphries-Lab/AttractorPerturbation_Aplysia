@@ -1,5 +1,6 @@
 function fn_plotDynamicalEpochs(dyn, recording_ID, figuresDir) %#ok<INUSL>
-% FN_PLOTDYNAMICALEPOCHS  Publication-ready 4-panel summary for fn_dynamicalEpochs.
+
+% FN_PLOTDYNAMICALEPOCHS 
 %   A  Cycle-by-cycle subspace alignment
 %   B  Cycle clusters over time with stimuli (P9, C2), straddling cycle, and 1st causal post-C2 switch
 %   C  Cycles per cluster in each protocol epoch
@@ -207,15 +208,9 @@ function exportDual(fig, figuresDir, baseName)
 if ~isempty(figuresDir)
     if ~exist(figuresDir, 'dir'), mkdir(figuresDir); end
     out_png = fullfile(figuresDir, [baseName '.png']);
-    out_pdf = fullfile(figuresDir, [baseName '.pdf']);
     if isfile(out_png), delete(out_png); end
-    if isfile(out_pdf), delete(out_pdf); end
     exportgraphics(fig, out_png, 'Resolution', 500);
-    try
-        exportgraphics(fig, out_pdf, 'ContentType', 'vector');
-    catch
-    end
-    fprintf('  Saved: %s (+ .pdf)\n', out_png);
+    fprintf('  Saved: %s\n', out_png);
 end
 drawnow;
 end 
