@@ -320,21 +320,6 @@ if cfg.DYN_ENABLE
 end
 
 %% =========================================================================
-%  SECTION 6d - PER-CYCLE NEURON PARTICIPATION DRIFT & LATENT COUPLING
-%  =========================================================================
-part = struct('ok', false);
-if dyn.ok
-    try
-        fprintf('\nSection 6d: Per-cycle neuron participation drift...\n');
-        part = fn_cycleParticipationDrift(spike_conv, cfg.fs, dyn, nDims, [t_P9 t_C2], {'P9','C2'});
-        fn_plotParticipationDrift(part, dyn, cfg.recording_ID, cfg.FIGURES_DIR);
-    catch ME_part
-        warning('Run_Attractor_Analysis:ParticipationDriftFailed', 'Section 6d skipped: %s', ME_part.message);
-        part = struct('ok', false);
-    end
-end
-
-%% =========================================================================
 %  SAVE
 %  =========================================================================
 save_path   = fullfile(cfg.RESULTS_DIR, sprintf('%s_results.mat', cfg.recording_ID));
@@ -360,7 +345,6 @@ save(save_path, ...
     'onset_win_t','onset_win_v','onset_win_v_fixed', ...
     'return_win_t','return_win_v','return_win_v_fixed', ...
     'dyn','cyc','ph','dyn_sweep','dyn_surr', ...
-    'part', ...
     '-v7.3');
  
 fprintf('\nSaved: %s\nDone.\n', save_path);
